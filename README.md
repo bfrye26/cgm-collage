@@ -7,7 +7,7 @@ CGM Collage is a native Windows editor for building editorial headers, feature i
 ## Highlights
 
 - Native WPF desktop interface with a responsive SkiaSharp canvas
-- 18 built-in editorial layouts plus eight flexible layouts
+- 19 built-in editorial layouts plus eight flexible layouts
 - Choose 1-64 image panels, add or delete panels, and import batches that grow the layout automatically
 - Drag an image onto another panel to swap their images and edits; drag onto an empty panel to move it
 - Drag the selected frame's sides or corners to resize it beyond the preset layouts
@@ -16,6 +16,12 @@ CGM Collage is a native Windows editor for building editorial headers, feature i
 - JPEG, PNG, and WebP export at common editorial and social sizes
 - Undo/redo, autosave recovery, embedded images, and `.cgmcollage` project files
 - Native, self-contained Windows installers for x64 and ARM64; no separate .NET or browser runtime required
+
+## Magazine artwork
+
+Choose **Magazine Frame 13:18** (2340 x 3240 px) for artwork inside page margins, or **Magazine Page 3:4** (2700 x 3600 px) for a whole page without bleed. These dimensions correspond to 7.8 x 10.8 inches and 9 x 12 inches respectively at 300 pixels per inch. Check the placed size and bleed requirements in your page layout software.
+
+Select **Magazine Trio** for three stacked images with rising dividers and a larger middle panel. Drag either divider to adjust the split. Both sizes work with all layouts. The export includes only the collage, leaving margins, page numbers and other furniture to the page layout.
 
 ## Make a portrait collage
 

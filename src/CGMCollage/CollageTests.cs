@@ -80,6 +80,13 @@ public static class CollageTests
  {
   CheckCanvasChanges();
   CheckPortraitLayouts();
+  var trio=Templates.Create("Magazine Trio");
+  CheckCoverage(trio,"Magazine Trio");
+  Check(Contains(trio[0],.05,.35)&&Contains(trio[1],.95,.35)&&
+        Contains(trio[1],.05,.76)&&Contains(trio[2],.95,.76),"Magazine divider positions");
+  var initialTrio=trio.Select(f=>f.Clone()).ToList();
+  Check(FrameResize.ApplyConnected(trio,initialTrio,1,ResizeEdges.Top,0,.025),"Magazine divider resize");
+  CheckCoverage(trio,"Adjusted magazine trio");
   foreach(string layout in Templates.FlexibleNames)
   foreach(double aspect in new[]{1d,16d/9,4d/5,9d/16})
   for(int count=1;count<=Templates.MaxPanels;count++)
