@@ -17,6 +17,12 @@ CGM Collage is a native Windows editor for building editorial headers, feature i
 - Undo/redo, autosave recovery, embedded images, and `.cgmcollage` project files
 - Native, self-contained Windows installers for x64 and ARM64; no separate .NET or browser runtime required
 
+## Make a portrait collage
+
+Choose **Output size** and select a portrait ratio (4:5, 3:4 or 2:3) or **Vertical 9:16** (up to 1080 x 1920). Choose **Auto Grid** to adapt the panel arrangement to the canvas, or **Rows** for a vertical stack. Fixed and custom layouts keep their relative panel positions. Changing size preserves image edits and supports undo.
+
+New imports respect camera orientation. To show a whole portrait photo in a rectangular panel, switch **Fill frame** to **Fit image** at 100% zoom. Previously saved images keep their existing rotation. Reimport a sideways photo to apply its camera orientation.
+
 ## Arrange a collage
 
 Set **Collage images** to a number from 1 to 64 and click **Apply** (or press Enter). Auto Grid fills the canvas at every count, including uneven rows. Columns and Rows also adapt to the current count. The original editorial presets keep their designed panel counts.

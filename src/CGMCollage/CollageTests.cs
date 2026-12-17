@@ -35,10 +35,30 @@ public static class CollageTests
    if((points[i].Y>y)!=(points[j].Y>y)&&x<(points[j].X-points[i].X)*(y-points[i].Y)/(points[j].Y-points[i].Y)+points[i].X)inside=!inside;
   return inside;
  }
+ static void CheckCanvasChanges()
+ {
+  var project=new Project();
+  project.SetPanelCount(2);
+  project.Frames[1].Image=Image("second");
+  project.Frames[1].Zoom=1.5;
+  var history=new History();
+  history.Reset(project);
+  project.SetCanvasSize(1080,1920);
+  history.Push(project);
+  Check(project.Frames[1].Y==.5&&project.Frames[1].W==1,"Portrait grid should stack two panels");
+  Check(project.Frames[1].Image?.Name=="second"&&project.Frames[1].Zoom==1.5,"Resize lost image edits");
+  var landscape=history.Undo();
+  Check(landscape.CanvasWidth==1200&&landscape.Frames[1].X==.5,"Undo canvas size");
+  Check(history.Redo().CanvasHeight==1920,"Redo canvas size");
+  project.Template="Custom";
+  project.SetCanvasSize(1920,1080);
+  Check(project.Frames[1].Y==.5,"Custom layout changed");
+ }
  public static void Run()
  {
+  CheckCanvasChanges();
   foreach(string layout in Templates.FlexibleNames)
-  foreach(double aspect in new[]{1d,16d/9,4d/5})
+  foreach(double aspect in new[]{1d,16d/9,4d/5,9d/16})
   for(int count=1;count<=Templates.MaxPanels;count++)
   {
    var frames=Templates.CreateFlexible(layout,count,aspect);

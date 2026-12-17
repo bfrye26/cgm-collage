@@ -54,9 +54,12 @@ public partial class MainWindow : Window
  void Changed(string message,bool push=true){dirty=true;if(push)history.Push(project);StatusText.Text=message;SyncUi();Canvas.InvalidateVisual();}
  void SyncUi()
  {
-  syncing=true;ImageCountBox.Text=project.Frames.Count.ToString();AddPanelButton.IsEnabled=DuplicatePanelButton.IsEnabled=project.Frames.Count<Templates.MaxPanels;DeletePanelButton.IsEnabled=project.Frames.Count>1;CanvasHost.Width=project.CanvasWidth;CanvasHost.Height=project.CanvasHeight;var f=Selected;PanelNumber.Text=(selected+1).ToString();PanelBadge.Visibility=f is null?Visibility.Collapsed:Visibility.Visible;ImageName.Text=f?.Image?.Name??"Drop or choose an image";FitButton.Content=f?.FitMode=="fit"?"Fit image":"Fill frame";
+  syncing=true;
+  CanvasPreset.SelectedItem=CanvasPreset.Items.OfType<ComboBoxItem>()
+   .FirstOrDefault(item=>Equals(item.Tag,$"{project.CanvasWidth},{project.CanvasHeight}"));
+  ImageCountBox.Text=project.Frames.Count.ToString();AddPanelButton.IsEnabled=DuplicatePanelButton.IsEnabled=project.Frames.Count<Templates.MaxPanels;DeletePanelButton.IsEnabled=project.Frames.Count>1;CanvasHost.Width=project.CanvasWidth;CanvasHost.Height=project.CanvasHeight;var f=Selected;PanelNumber.Text=(selected+1).ToString();PanelBadge.Visibility=f is null?Visibility.Collapsed:Visibility.Visible;ImageName.Text=f?.Image?.Name??"Drop or choose an image";FitButton.Content=f?.FitMode=="fit"?"Fit image":"Fill frame";
   if(f is not null){ZoomSlider.Value=f.Zoom;CropXSlider.Value=f.CropX;CropYSlider.Value=f.CropY;RotationSlider.Value=f.Rotation;BrightnessSlider.Value=f.Brightness;ContrastSlider.Value=f.Contrast;SaturationSlider.Value=f.Saturation;OpacitySlider.Value=f.Opacity;BorderSlider.Value=f.BorderWidth;ShadowToggle.IsChecked=f.Shadow;FlipXButton.Background=f.FlipX?(Brush)FindResource("AccentBrush"):(Brush)FindResource("RaisedBrush");FlipYButton.Background=f.FlipY?(Brush)FindResource("AccentBrush"):(Brush)FindResource("RaisedBrush");}
-  GapSlider.Value=project.Gap;GapValue.Text=$"{project.Gap:0} px";ProjectStatus.Text=project.Name+(dirty?" � Unsaved":"");UndoButton.IsEnabled=history.CanUndo;RedoButton.IsEnabled=history.CanRedo;foreach(Button b in TemplateList.Items){bool active=Equals(b.Tag,project.Template);b.BorderBrush=active?(Brush)FindResource("AccentBrush"):(Brush)FindResource("StrokeBrush");b.Background=active?new SolidColorBrush(Color.FromRgb(67,20,39)):(Brush)FindResource("RaisedBrush");}syncing=false;
+  GapSlider.Value=project.Gap;GapValue.Text=$"{project.Gap:0} px";ProjectStatus.Text=project.Name+(dirty?" · Unsaved":"");UndoButton.IsEnabled=history.CanUndo;RedoButton.IsEnabled=history.CanRedo;foreach(Button b in TemplateList.Items){bool active=Equals(b.Tag,project.Template);b.BorderBrush=active?(Brush)FindResource("AccentBrush"):(Brush)FindResource("StrokeBrush");b.Background=active?new SolidColorBrush(Color.FromRgb(67,20,39)):(Brush)FindResource("RaisedBrush");}syncing=false;
  }
  void Template_Click(object sender,RoutedEventArgs e){if(sender is Button{Tag:string n}){int count=Templates.IsFlexible(n)?project.Frames.Count:Templates.Create(n).Count;if(!ConfirmReduction(count))return;project.ApplyTemplate(n);selected=Math.Min(selected,project.Frames.Count-1);Changed($"Applied {n}");}}
  bool ConfirmReduction(int count)=>!project.Frames.Skip(count).Any(f=>f.Image is not null)||MessageBox.Show(this,"This layout removes panels containing images. Continue? You can undo this change.","Reduce image count",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes;
@@ -69,7 +72,7 @@ public partial class MainWindow : Window
  }
  void ImageCount_KeyDown(object s,KeyEventArgs e){if(e.Key==Key.Enter){ImageCount_Click(s,e);e.Handled=true;}}
  void AddPanel_Click(object s,RoutedEventArgs e){if(project.Frames.Count>=Templates.MaxPanels)return;project.SetPanelCount(project.Frames.Count+1);selected=project.Frames.Count-1;Changed("Added an empty panel");}
- void DeletePanel_Click(object s,RoutedEventArgs e){if(project.Frames.Count<=1)return;project.Frames.RemoveAt(selected);project.SetPanelCount(project.Frames.Count);selected=Math.Min(selected,project.Frames.Count-1);Changed("Panel deleted � Undo to restore");}
+ void DeletePanel_Click(object s,RoutedEventArgs e){if(project.Frames.Count<=1)return;project.Frames.RemoveAt(selected);project.SetPanelCount(project.Frames.Count);selected=Math.Min(selected,project.Frames.Count-1);Changed("Panel deleted · Undo to restore");}
  void New_Click(object s,RoutedEventArgs e){if(!CanDiscard())return;project=new();selected=0;currentPath=null;dirty=false;history.Reset(project);StatusText.Text="New project";SyncUi();Canvas.InvalidateVisual();}
  void Open_Click(object s,RoutedEventArgs e){if(!CanDiscard())return;var d=new OpenFileDialog{Filter="CGM Collage project (*.cgmcollage)|*.cgmcollage",Title="Open collage project"};if(d.ShowDialog()==true)OpenPath(d.FileName);}
  public void OpenPath(string path){try{project=ProjectIO.Load(path);currentPath=path;project.Name=Path.GetFileNameWithoutExtension(path);selected=0;dirty=false;history.Reset(project);StatusText.Text=$"Opened {project.Name}";SyncUi();Canvas.InvalidateVisual();}catch(Exception ex){MessageBox.Show(this,$"This project could not be opened.\n\n{ex.Message}","Open project",MessageBoxButton.OK,MessageBoxImage.Error);}}
@@ -109,11 +112,17 @@ public partial class MainWindow : Window
   var n=f.Clone();n.Id=Guid.NewGuid().ToString("N");n.Name=$"Panel {project.Frames.Count+1}";
   project.Frames.Add(n);project.SetPanelCount(project.Frames.Count);selected=project.Frames.Count-1;Changed("Panel duplicated");
  }
- void PropertySlider_Changed(object s,RoutedPropertyChangedEventArgs<double> e){if(syncing||Selected is not { } f)return;f.Zoom=ZoomSlider.Value;f.CropX=CropXSlider.Value;f.CropY=CropYSlider.Value;f.Rotation=RotationSlider.Value;f.Brightness=BrightnessSlider.Value;f.Contrast=ContrastSlider.Value;f.Saturation=SaturationSlider.Value;f.Opacity=OpacitySlider.Value;f.BorderWidth=BorderSlider.Value;dirty=true;history.Push(project);UndoButton.IsEnabled=true;ProjectStatus.Text=project.Name+" � Unsaved";Canvas.InvalidateVisual();}
+ void PropertySlider_Changed(object s,RoutedPropertyChangedEventArgs<double> e){if(syncing||Selected is not { } f)return;f.Zoom=ZoomSlider.Value;f.CropX=CropXSlider.Value;f.CropY=CropYSlider.Value;f.Rotation=RotationSlider.Value;f.Brightness=BrightnessSlider.Value;f.Contrast=ContrastSlider.Value;f.Saturation=SaturationSlider.Value;f.Opacity=OpacitySlider.Value;f.BorderWidth=BorderSlider.Value;dirty=true;history.Push(project);UndoButton.IsEnabled=true;ProjectStatus.Text=project.Name+" · Unsaved";Canvas.InvalidateVisual();}
  void Gap_Changed(object s,RoutedPropertyChangedEventArgs<double> e){if(syncing)return;project.Gap=GapSlider.Value;GapValue.Text=$"{project.Gap:0} px";dirty=true;history.Push(project);UndoButton.IsEnabled=true;Canvas.InvalidateVisual();}
  void FrameOption_Changed(object s,RoutedEventArgs e){if(syncing||Selected is not { } f)return;f.Shadow=ShadowToggle.IsChecked==true;Changed("Frame style updated");}
  void CanvasOption_Changed(object s,RoutedEventArgs e)=>Canvas.InvalidateVisual();
- void CanvasPreset_Changed(object s,SelectionChangedEventArgs e){if(syncing||CanvasPreset.SelectedItem is not ComboBoxItem{Tag:string tag})return;var a=tag.Split(',');if(a.Length==2){project.CanvasWidth=int.Parse(a[0]);project.CanvasHeight=int.Parse(a[1]);Changed($"Canvas set to {project.CanvasWidth} x {project.CanvasHeight}");}}
+ void CanvasPreset_Changed(object s,SelectionChangedEventArgs e)
+ {
+  if(syncing||CanvasPreset.SelectedItem is not ComboBoxItem{Tag:string tag})return;
+  var size=tag.Split(',');
+  project.SetCanvasSize(int.Parse(size[0]),int.Parse(size[1]));
+  Changed($"Canvas set to {project.CanvasWidth} x {project.CanvasHeight}");
+ }
  void Canvas_PaintSurface(object? s,SKPaintSurfaceEventArgs e)
  {
   float handleSize=10;
@@ -231,7 +240,7 @@ public partial class MainWindow : Window
   Canvas.InvalidateVisual();e.Handled=true;
  }
  int DragSource(DragEventArgs e)=>e.Data.GetData(PanelDragFormat) is string id?project.Frames.FindIndex(f=>f.Id==id):-1;
- void Canvas_DragLeave(object s,DragEventArgs e){dragTarget=-1;StatusText.Text="Ready � Drag images between panels to rearrange";Canvas.InvalidateVisual();e.Handled=true;}
+ void Canvas_DragLeave(object s,DragEventArgs e){dragTarget=-1;StatusText.Text="Ready · Drag images between panels to rearrange";Canvas.InvalidateVisual();e.Handled=true;}
  void Canvas_Drop(object s,DragEventArgs e)
  {
   int target=Hit(e.GetPosition(Canvas)),source=DragSource(e);dragTarget=-1;e.Effects=DragDropEffects.None;

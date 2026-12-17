@@ -12,6 +12,12 @@ public class Project
 {
  public int Format{get;set;}=5;public string AppVersion{get;set;}="3.1.2";public string Name{get;set;}="Untitled project";public int CanvasWidth{get;set;}=1200;public int CanvasHeight{get;set;}=675;public string Background{get;set;}="#101216";public string GapColor{get;set;}="#101216";public double Gap{get;set;} public int ExportQuality{get;set;}=90;public int TargetKB{get;set;} public string Template{get;set;}="Angled Triptych";public List<Frame> Frames{get;set;}=Templates.Create("Angled Triptych");public List<TextLayer> Texts{get;set;}=[];
  public Project Clone(){var p=(Project)MemberwiseClone();p.Frames=Frames.Select(f=>f.Clone()).ToList();p.Texts=Texts.Select(t=>t.Clone()).ToList();return p;}
+ public void SetCanvasSize(int width,int height)
+ {
+  CanvasWidth=width;
+  CanvasHeight=height;
+  if(Template=="Auto Grid")ApplyTemplate(Template);
+ }
  public void ApplyTemplate(string name)
  {
   var layout=Templates.IsFlexible(name)?Templates.CreateFlexible(name,Frames.Count,CanvasWidth/(double)CanvasHeight):Templates.Create(name);
