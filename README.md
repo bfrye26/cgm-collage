@@ -7,7 +7,7 @@ CGM Collage is a native Windows editor for building editorial headers, feature i
 ## Highlights
 
 - Native WPF desktop interface with a responsive SkiaSharp canvas
-- 18 built-in editorial layouts plus flexible Auto Grid, Columns, and Rows layouts
+- 18 built-in editorial layouts plus eight flexible layouts
 - Choose 1-64 image panels, add or delete panels, and import batches that grow the layout automatically
 - Drag an image onto another panel to swap their images and edits; drag onto an empty panel to move it
 - Drag the selected frame's sides or corners to resize it beyond the preset layouts
@@ -20,6 +20,8 @@ CGM Collage is a native Windows editor for building editorial headers, feature i
 ## Make a portrait collage
 
 Choose **Output size** and select a portrait ratio (4:5, 3:4 or 2:3) or **Vertical 9:16** (up to 1080 x 1920). Choose **Auto Grid** to adapt the panel arrangement to the canvas, or **Rows** for a vertical stack. Fixed and custom layouts keep their relative panel positions. Changing size preserves image edits and supports undo.
+
+Use **Vertical Grid** to fill columns from top to bottom, or **Columns** for tall strips. **Diagonal Up** and **Diagonal Down** stack photos with slanted edges. **Zigzag** alternates the slope and **Diagonal Grid** combines slanted rows with multiple panels. Flexible thumbnails follow your output proportions and panel count.
 
 New imports respect camera orientation. To show a whole portrait photo in a rectangular panel, switch **Fill frame** to **Fit image** at 100% zoom. Previously saved images keep their existing rotation. Reimport a sideways photo to apply its camera orientation.
 

@@ -54,9 +54,32 @@ public static class CollageTests
   project.SetCanvasSize(1920,1080);
   Check(project.Frames[1].Y==.5,"Custom layout changed");
  }
+ static void CheckPortraitLayouts()
+ {
+  var vertical=Templates.CreateFlexible("Vertical Grid",5,9d/16);
+  Check(vertical[1].X==0&&vertical[1].Y>0&&vertical[3].X==.5,"Vertical grid reading order");
+  foreach(string style in new[]{"Diagonal Up","Diagonal Down","Zigzag","Diagonal Grid"})
+  {
+   var p=new Project();
+   p.SetCanvasSize(1080,1920);
+   p.SetPanelCount(6);
+   p.Frames[0].Image=Image("first");
+   p.ApplyTemplate(style);
+   Check(p.Frames[0].Image?.Name=="first"&&p.Frames.Count==6,"Lost image changing style");
+   var points=p.Frames[0].Points;
+   Check((points[2].Y<points[3].Y)==(style is "Diagonal Up" or "Zigzag"),"Divider direction");
+   Check((p.Frames[0].W<1)==(style=="Diagonal Grid"),"Grid column count");
+   var originals=p.Frames.Select(f=>f.Clone()).ToList();
+   Check(FrameResize.ApplyConnected(p.Frames,originals,0,ResizeEdges.Bottom,0,.03),"Diagonal resize failed");
+   CheckCoverage(p.Frames,style);
+   p.SetPanelCount(7);
+   Check(p.Template==style&&p.Frames[6].Shape=="poly","Layout lost on adding panel");
+  }
+ }
  public static void Run()
  {
   CheckCanvasChanges();
+  CheckPortraitLayouts();
   foreach(string layout in Templates.FlexibleNames)
   foreach(double aspect in new[]{1d,16d/9,4d/5,9d/16})
   for(int count=1;count<=Templates.MaxPanels;count++)
@@ -64,6 +87,11 @@ public static class CollageTests
    var frames=Templates.CreateFlexible(layout,count,aspect);
    Check(frames.Count==count,$"{layout}: wrong count at {count}");
    Check(frames.All(f=>f.X>=0&&f.Y>=0&&f.W>0&&f.H>0&&f.X+f.W<=1.000001&&f.Y+f.H<=1.000001),"Panel outside canvas");
+   if(frames.Any(f=>f.Shape=="poly"))
+   {
+    CheckCoverage(frames,$"{layout} {count} {aspect}");
+    continue;
+   }
    Check(Math.Abs(frames.Sum(f=>f.W*f.H)-1)<.000001,"Layout does not fill canvas");
    for(int i=0;i<frames.Count;i++)for(int j=i+1;j<frames.Count;j++)
     Check(Math.Min(frames[i].X+frames[i].W,frames[j].X+frames[j].W)-Math.Max(frames[i].X,frames[j].X)<.000001||

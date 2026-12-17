@@ -16,17 +16,23 @@ public partial class MainWindow : Window
  List<Frame>? resizeOriginals;ResizeEdges resizeEdges;string? resizeTemplate;
  public MainWindow()
  {
-  InitializeComponent();BuildTemplates();history.Reset(project);SyncUi();KeyDown+=OnKeyDown;Closing+=OnClosing;autosave.Tick+=(_,_)=>Autosave();autosave.Start();
+  InitializeComponent();history.Reset(project);SyncUi();KeyDown+=OnKeyDown;Closing+=OnClosing;autosave.Tick+=(_,_)=>Autosave();autosave.Start();
  }
+ (int Width,int Height,int Count) previewKey;
  void BuildTemplates()
  {
-  const double width=84,height=36;
+  var key=(project.CanvasWidth,project.CanvasHeight,project.Frames.Count);
+  if(previewKey==key)return;
+  previewKey=key;
+  TemplateList.Items.Clear();
+  double aspect=project.CanvasWidth/(double)project.CanvasHeight;
+  double height=Math.Min(74,84/aspect),width=height*aspect;
   Color[] palette=[Color.FromRgb(207,214,224),Color.FromRgb(145,155,170),Color.FromRgb(86,96,111)];
   foreach(var name in Templates.FlexibleNames.Concat(Templates.Names))
   {
    var preview=new System.Windows.Controls.Canvas{Width=width,Height=height,Background=new SolidColorBrush(Color.FromRgb(14,17,21)),ClipToBounds=true};
    int panelIndex=0;
-   foreach(var frame in Templates.IsFlexible(name)?Templates.CreateFlexible(name,6):Templates.Create(name))
+   foreach(var frame in Templates.IsFlexible(name)?Templates.CreateFlexible(name,project.Frames.Count,aspect):Templates.Create(name))
    {
     var fill=new SolidColorBrush(palette[panelIndex++%palette.Length]);
     var stroke=new SolidColorBrush(Color.FromRgb(31,36,44));
@@ -37,16 +43,16 @@ public partial class MainWindow : Window
     }
     else if(frame.Shape=="ellipse")
     {
-     var ellipse=new System.Windows.Shapes.Ellipse{Fill=fill,Stroke=stroke,StrokeThickness=1,Width=Math.Max(3,frame.W*width),Height=Math.Max(3,frame.H*height)};
+     var ellipse=new System.Windows.Shapes.Ellipse{Fill=fill,Stroke=stroke,StrokeThickness=1,Width=frame.W*width,Height=frame.H*height};
      System.Windows.Controls.Canvas.SetLeft(ellipse,frame.X*width);System.Windows.Controls.Canvas.SetTop(ellipse,frame.Y*height);preview.Children.Add(ellipse);
     }
     else
     {
-     var rectangle=new Border{Background=fill,BorderBrush=stroke,BorderThickness=new Thickness(1),Width=Math.Max(3,frame.W*width),Height=Math.Max(3,frame.H*height)};
+     var rectangle=new Border{Background=fill,BorderBrush=stroke,BorderThickness=new Thickness(1),Width=frame.W*width,Height=frame.H*height};
      System.Windows.Controls.Canvas.SetLeft(rectangle,frame.X*width);System.Windows.Controls.Canvas.SetTop(rectangle,frame.Y*height);preview.Children.Add(rectangle);
     }
    }
-   var stack=new StackPanel{Width=width};stack.Children.Add(preview);stack.Children.Add(new TextBlock{Text=name,FontSize=10,Margin=new Thickness(0,4,0,0),TextWrapping=TextWrapping.Wrap,Height=23,LineHeight=11,TextTrimming=TextTrimming.CharacterEllipsis});
+   var stack=new StackPanel{Width=84};stack.Children.Add(preview);stack.Children.Add(new TextBlock{Text=name,FontSize=10,Margin=new Thickness(0,4,0,0),TextWrapping=TextWrapping.Wrap,Height=23,LineHeight=11,TextTrimming=TextTrimming.CharacterEllipsis});
    var button=new Button{Tag=name,Content=stack,Padding=new Thickness(5),Margin=new Thickness(0,0,7,6),HorizontalContentAlignment=HorizontalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Stretch,ToolTip=$"Apply {name} layout"};
    button.Click+=Template_Click;TemplateList.Items.Add(button);
   }
@@ -55,6 +61,7 @@ public partial class MainWindow : Window
  void SyncUi()
  {
   syncing=true;
+  BuildTemplates();
   CanvasPreset.SelectedItem=CanvasPreset.Items.OfType<ComboBoxItem>()
    .FirstOrDefault(item=>Equals(item.Tag,$"{project.CanvasWidth},{project.CanvasHeight}"));
   ImageCountBox.Text=project.Frames.Count.ToString();AddPanelButton.IsEnabled=DuplicatePanelButton.IsEnabled=project.Frames.Count<Templates.MaxPanels;DeletePanelButton.IsEnabled=project.Frames.Count>1;CanvasHost.Width=project.CanvasWidth;CanvasHost.Height=project.CanvasHeight;var f=Selected;PanelNumber.Text=(selected+1).ToString();PanelBadge.Visibility=f is null?Visibility.Collapsed:Visibility.Visible;ImageName.Text=f?.Image?.Name??"Drop or choose an image";FitButton.Content=f?.FitMode=="fit"?"Fit image":"Fill frame";

@@ -2,17 +2,59 @@ namespace CGMCollage;
 public static class Templates
 {
  public const int MaxPanels=64;
- public static readonly string[] FlexibleNames=["Auto Grid","Columns","Rows"];
+ public static readonly string[] FlexibleNames=["Auto Grid","Vertical Grid","Rows","Columns","Diagonal Up","Diagonal Down","Zigzag","Diagonal Grid"];
  public static bool IsFlexible(string name)=>FlexibleNames.Contains(name);
  public static List<Frame> CreateFlexible(string name,int count,double aspect=16d/9)
  {
   if(count<1||count>MaxPanels)throw new ArgumentOutOfRangeException(nameof(count),$"Choose between 1 and {MaxPanels} images.");
+  if(name=="Vertical Grid")
+  {
+   // Fill each column top to bottom. Keep small portrait sets in one stack.
+   int columns=count<=3?1:Math.Clamp((int)Math.Round(Math.Sqrt(count*Math.Min(1,aspect))),2,count);
+   var vertical=new List<Frame>();
+   for(int col=0;col<columns;col++)
+   {
+    int cells=(count-vertical.Count+columns-col-1)/(columns-col);
+    for(int i=0;i<cells;i++)
+     vertical.Add(new Frame{Name=$"Panel {vertical.Count+1}",X=col/(double)columns,Y=i/(double)cells,W=1d/columns,H=1d/cells});
+   }
+   return vertical;
+  }
+  if(count>1&&name is "Diagonal Up" or "Diagonal Down" or "Zigzag" or "Diagonal Grid")
+   return Diagonal(name,count,aspect);
   int rows=name=="Columns"?1:name=="Rows"?count:Math.Clamp((int)Math.Round(Math.Sqrt(count/Math.Max(.1,aspect))),1,count);
   var frames=new List<Frame>();int remaining=count;
   for(int row=0;row<rows;row++)
   {
    int columns=(int)Math.Ceiling(remaining/(double)(rows-row));remaining-=columns;
    for(int column=0;column<columns;column++)frames.Add(new Frame{Name=$"Panel {frames.Count+1}",X=column/(double)columns,Y=row/(double)rows,W=1d/columns,H=1d/rows});
+  }
+  return frames;
+ }
+ static List<Frame> Diagonal(string name,int count,double aspect)
+ {
+  int rows=name=="Diagonal Grid"?Math.Clamp((int)Math.Round(Math.Sqrt(count/Math.Max(.1,aspect))),2,count):count;
+  // Every panel on a boundary samples the same line, including uneven rows.
+  double tilt=Math.Min(.14*aspect,.30/rows);
+  PointD Boundary(int row,double x)
+  {
+   if(row==0||row==rows)return new(x,row==0?0:1);
+   double direction=name=="Diagonal Up"||name=="Zigzag"&&row%2==1?-1:1;
+   return new(x,row/(double)rows+direction*tilt*(2*x-1));
+  }
+  var frames=new List<Frame>();
+  for(int row=0;row<rows;row++)
+  {
+   int columns=(count-frames.Count+rows-row-1)/(rows-row);
+   for(int col=0;col<columns;col++)
+   {
+    double left=col/(double)columns,right=(col+1d)/columns;
+    var a=Boundary(row,left);var b=Boundary(row,right);
+    var c=Boundary(row+1,right);var d=Boundary(row+1,left);
+    double top=Math.Min(a.Y,b.Y);
+    frames.Add(new Frame{Name=$"Panel {frames.Count+1}",Shape="poly",Points=[a,b,c,d],
+     X=left,Y=top,W=right-left,H=Math.Max(c.Y,d.Y)-top});
+   }
   }
   return frames;
  }
